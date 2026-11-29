@@ -1,6 +1,6 @@
 # What makes an AI coding agent succeed?
 
-**Data analysis and machine learning on SWE-bench Lite** · *Tools for AI Signal Processing* — Máster en IA aplicada a la Industria y Comunicaciones
+**Data analysis and machine learning on SWE-bench Lite** · *Tools for AI Signal Processing* — Master's Degree Programme in Applications of AI to Industry and Communications
 
 Group members: `Gonzalo Albán Recalde`, `José Manuel Pandelo`
 
