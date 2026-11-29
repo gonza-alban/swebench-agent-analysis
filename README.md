@@ -2,7 +2,7 @@
 
 **Data analysis and machine learning on SWE-bench Lite** · *Tools for AI Signal Processing* — Máster en IA aplicada a la Industria y Comunicaciones
 
-Group: `<group number>` · Members: `<member 1>`, `<member 2>`, `<member 3>`
+Group members: `Gonzalo Albán Recalde`, `José Manuel Pandelo`
 
 ---
 
@@ -71,7 +71,7 @@ Requirements: **Miniconda** (or Anaconda) and `git`.
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/<owner>/swebench-agent-analysis.git
+git clone https://github.com/gonza-alban/swebench-agent-analysis.git
 cd swebench-agent-analysis
 
 # 2. Create the Conda environment (Python 3.12 + pinned libraries)
