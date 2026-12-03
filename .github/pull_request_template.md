@@ -5,7 +5,7 @@ Closes #
 ## Why?
 <!-- The reasoning behind the decisions, not only what was coded. -->
 
-## Decisions added to `docs/decision_log.md`
+## Decisions added to the notebook (Decision cells and decision log)
 - 
 
 ## Checklist

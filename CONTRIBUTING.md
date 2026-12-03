@@ -49,7 +49,7 @@ Avoid messages such as `update`, `fix`, `changes`.
 
 - The notebook must run **top to bottom with a fresh kernel**.
 - Use `RANDOM_STATE` for anything random.
-- Every non-trivial data decision goes into a `Decision` markdown cell **and** into `docs/decision_log.md`.
+- Every non-trivial data decision goes into a `Decision` markdown cell and into the decision log of the notebook (section 0.9).
 - Clear heavy outputs before committing if they make the diff unreadable; the final version is committed with outputs.
 
 ## 6. Fresh-clone test (before submission)

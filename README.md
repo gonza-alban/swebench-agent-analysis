@@ -43,9 +43,6 @@ The analysis is organised in five parts:
 │   ├── main.tex                 # Report source (LaTeX)
 │   ├── report.pdf               # Compiled report (final version)
 │   └── figures/                 # Figures exported from the notebook
-├── docs/
-│   ├── decision_log.md          # Every non-trivial data decision, with justification
-│   └── feature_policy.md        # Use / do not use / transform, per column
 ├── .github/                     # Issue and Pull Request templates
 ├── CONTRIBUTING.md              # Branch, commit and review rules
 ├── environment.yml              # Conda environment (Python 3.12 + requirements.txt)
@@ -63,7 +60,7 @@ data/swebench_lite_runs_II.csv
 ```
 
 The variables are described in `metrics.md` (course material). Note that the files contain
-columns that are not documented there; see `docs/decision_log.md`.
+columns that are not documented there; see the decision log in the notebook (section 0.9)
 
 ## 4. How to reproduce the results
 
