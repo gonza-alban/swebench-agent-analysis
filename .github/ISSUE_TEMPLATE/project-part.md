@@ -19,7 +19,7 @@ labels: ["project-part"]
 - [ ] 
 
 ## Decisions taken
-<!-- Link to the entries in docs/decision_log.md -->
+<!-- Summarise the decisions and where they are in the notebook -->
 
 ## Definition of done
 - [ ] Code in the notebook, runs with a fresh kernel
