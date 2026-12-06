@@ -19,3 +19,6 @@ nbconvert
 
 # Optional — Bonus B (experiment tracking)
 mlflow==3.18.0
+
+# Feature explanations (Part 3)
+shap>=0.46.0
