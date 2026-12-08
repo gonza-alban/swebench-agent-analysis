@@ -47,6 +47,11 @@ The analysis is organised in five parts:
 ├── CONTRIBUTING.md              # Branch, commit and review rules
 ├── environment.yml              # Conda environment (Python 3.12 + requirements.txt)
 ├── requirements.txt             # Pinned library versions
+├── pyproject.toml               # Same deps for uv
+├── uv.lock                      # Locked uv resolution (reproducible installs)
+├── scripts/
+│   ├── setup.sh                 # Unix: uv sync + Jupyter kernel
+│   └── setup.ps1                # Windows: uv sync + Jupyter kernel
 └── .gitignore
 ```
 
@@ -63,6 +68,10 @@ The variables are described in `metrics.md` (course material). Note that the fil
 columns that are not documented there; see the decision log in the notebook (section 0.9)
 
 ## 4. How to reproduce the results
+
+You can use **either** Conda or **uv**. Both install Python 3.12 and the same pinned libraries.
+
+### Option A — Conda
 
 Requirements: **Miniconda** (or Anaconda) and `git`.
 
@@ -84,6 +93,28 @@ jupyter lab swebench_analysis.ipynb      # Kernel > Restart Kernel and Run All C
 # or, headless:
 jupyter nbconvert --to notebook --execute swebench_analysis.ipynb --output swebench_analysis.ipynb
 ```
+
+### Option B — uv (lockfile)
+
+Requirements: [uv](https://docs.astral.sh/uv/) and `git`.
+
+```bash
+git clone https://github.com/gonza-alban/swebench-agent-analysis.git
+cd swebench-agent-analysis
+
+# Unix / macOS
+./scripts/setup.sh
+
+# Windows (PowerShell)
+./scripts/setup.ps1
+
+# Place the two CSV files in data/ (see section 3), then:
+uv run jupyter lab swebench_analysis.ipynb
+# or, headless:
+uv run jupyter nbconvert --to notebook --execute swebench_analysis.ipynb --output swebench_analysis.ipynb
+```
+
+`uv.lock` pins the full dependency tree so installs stay reproducible across machines.
 
 All random procedures use `RANDOM_STATE = 42`, so the results are deterministic.
 
