@@ -7,6 +7,7 @@
 \usepackage{caption}
 \usepackage{amsmath}
 \usepackage[hidelinks]{hyperref}
+\usepackage{url}
 \graphicspath{{figures/}}
 
 \title{What makes an AI coding agent succeed?\\
@@ -16,6 +17,7 @@
 \date{\today}
 
 \begin{document}
+\emergencystretch=3em
 \maketitle
 
 \noindent\textbf{Repository:} \url{https://github.com/gonza-alban/swebench-agent-analysis}
@@ -39,7 +41,7 @@ Elapsed times have a long right tail (median $\approx$3.5\,min, max~11.6\,h) wit
 \caption{Main data decisions (see notebook §0.9 for the full log).}
 \label{tab:decisions}
 \small
-\begin{tabular}{@{}llp{5.6cm}@{}}
+\begin{tabular}{@{}lp{3.2cm}p{7.2cm}@{}}
 \toprule
 \# & Issue & Decision / why \\
 \midrule
@@ -170,7 +172,7 @@ We split ownership by part (data audit / EDA, classification, feature selection 
 
 % ---------------------------------------------------------------
 \section*{Bonus B (MLflow)}
-Four development-set runs (feature sets A/B $\times$ Logistic Regression / Random Forest) were logged under experiment \texttt{swebench-classification}. Table~\ref{tab:mlflow} and Figure~\ref{fig:mlflow} reproduce the comparison exported to \texttt{runs.csv}; the local UI is \texttt{mlflow ui --backend-store-uri sqlite:///mlflow.db}.
+Four development-set runs (feature sets A/B $\times$ Logistic Regression / Random Forest) were logged under experiment \texttt{swebench-classification}. Table~\ref{tab:mlflow} and Figure~\ref{fig:mlflow} reproduce the comparison exported to \texttt{runs.csv}. Preferred UI: \texttt{docker compose up --build mlflow} at \url{http://127.0.0.1:5000}; without Docker use \path{mlflow ui --backend-store-uri sqlite:///mlflow.db}.
 
 \begin{table}[h]
 \centering
