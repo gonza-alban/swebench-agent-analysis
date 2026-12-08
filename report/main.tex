@@ -11,63 +11,194 @@
 
 \title{What makes an AI coding agent succeed?\\
 \large Data analysis and machine learning on SWE-bench Lite}
-\author{<Member 1> \and <Member 2> \and <Member 3>\\
-\small Tools for AI Signal Processing --- Group <n>}
+\author{Gonzalo Alb\'an Recalde \and Jos\'e Manuel Pandelo\\
+\small Tools for AI Signal Processing}
 \date{\today}
 
 \begin{document}
 \maketitle
 
-\noindent\textbf{Repository:} \url{https://github.com/<owner>/swebench-agent-analysis}
+\noindent\textbf{Repository:} \url{https://github.com/gonza-alban/swebench-agent-analysis}
 
 % ---------------------------------------------------------------
 \section{Introduction}
-% Problem, data, and research questions in our own words.
+An LLM coding agent (\texttt{mini-swe-agent} with Claude Haiku~4.5) attempted 300 SWE-bench Lite issues under three modes: \texttt{offline} (repo only), \texttt{online} (web allowed), and \texttt{online\_as\_offline} (control). Each \emph{run} records steps, tokens, cache, cost and timing; the harness labels whether the patch \texttt{resolved} the issue.
+
+We ask three questions: (i)~does web access change resolution rates on comparable instances?; (ii)~can we predict \texttt{resolved} from information known before evaluation, and how much do agent-behaviour signals help?; (iii)~do unsupervised behaviour clusters describe execution styles that align with mode or success? Parts~0--4 of the notebook answer these in order; this report summarises the decisions and results.
 
 % ---------------------------------------------------------------
 \section{Data audit and preparation}
-% Problems found and decisions taken. Decision table (Table~\ref{tab:decisions}).
+Two CSV files (I and II) share the same 63 column names but differ in column order; we merge with \texttt{pd.concat} by name and keep file~I's order. One run id appears in both files with contradictory content; we keep the file~I row (a real execution) and drop the file~II row that claims \texttt{resolved} with zero tokens and no patch. After de-duplication on $(\texttt{instance\_id},\texttt{mode},\texttt{run\_number})$ the merged table has 1\,290 runs.
 
-\begin{table}[h]
+Constant configuration columns (model, agent, benchmark, \texttt{step\_limit}, \ldots) and empty or contradictory cost splits are dropped. Redundant copies (\texttt{llm\_calls}$=$\texttt{steps\_used}, token sums, \texttt{problem\_category}$=$\texttt{repository}, \ldots) are removed so models and clusters are not double-counting the same signal. \texttt{success} equals \texttt{resolved} and is harness leakage, so it is dropped. From \texttt{notes} we extract \texttt{exit\_status} and \texttt{web\_searches}; missing web counts in offline runs are filled with~0.
+
+Elapsed times have a long right tail (median $\approx$3.5\,min, max~11.6\,h) without more steps---likely pauses---so we flag 29 far-out runs ($>Q_3+3\,\mathrm{IQR}$) as \texttt{elapsed\_outlier} and prefer medians for time. Two zero-token infrastructure failures are excluded from analysis sets. The design is incomplete: run~1 is mostly complete, but later runs and \texttt{online\_as\_offline} evaluations are sparse and non-random (e.g.\ missing sympy, extra django in online run~2).
+
+\begin{table}[t]
 \centering
-\caption{Data decisions.}
+\caption{Main data decisions (see notebook §0.9 for the full log).}
 \label{tab:decisions}
-\begin{tabular}{@{}llll@{}}
+\small
+\begin{tabular}{@{}llp{5.6cm}@{}}
 \toprule
-\# & Issue & Decision & Justification \\
+\# & Issue & Decision / why \\
 \midrule
-1 & & & \\
+1 & Duplicate run & Keep file~I (real execution); file~II is impossible \\
+2 & Unevaluated rows & Keep in merge; use only when outcome is not required \\
+3 & Time outliers & Flag, keep outcome; use median for time \\
+4 & Constants / redundancy & Drop; no information or double counting \\
+5 & Leakage columns & Never use harness fields as features \\
+6 & Fair mode compare & Build paired set \texttt{r1} (run~1, all three modes) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+Analysis datasets: \texttt{ev} = evaluated runs without zero-token failures; \texttt{r1} = 279 instances $\times$ 3 modes for paired mode comparison.
+
 % ---------------------------------------------------------------
 \section{Exploratory analysis}
+On \texttt{r1}, each mode has 279 runs. Offline and online both resolve 162/279 (58.1\,\%); \texttt{online\_as\_offline} resolves 156 (55.9\,\%). Chi-square $p=0.84$; 95\,\% CIs overlap. A sensitivity check excluding 13 control runs that reported web use does not change the conclusion ($p=0.88$). We find \textbf{no evidence} that web access changes average resolution on paired instances (Figure~\ref{fig:modes}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{p1_q1_q2_modes.png}
+\caption{Mode counts and resolution rates (all runs vs paired \texttt{r1}).}
+\label{fig:modes}
+\end{figure}
+
+Paired Wilcoxon tests on time (excluding elapsed outliers) show small median differences; effort and cost rise when runs struggle (Figure~\ref{fig:effort}). Repository rates vary widely (e.g.\ sympy lower, django/scikit-learn higher; Figure~\ref{fig:repos}): problem mix, not only agent skill, drives outcomes. Online run~2 is evaluated mostly on django, so overall ``online'' rates without pairing are misleading.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{p1_q5_q6_effort_cost.png}
+\caption{Effort and cost by resolution outcome.}
+\label{fig:effort}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{p1_q8_repositories.png}
+\caption{Resolution rate by repository (with uncertainty).}
+\label{fig:repos}
+\end{figure}
 
 % ---------------------------------------------------------------
 \section{Classification}
+\textbf{Feature policy.} Only \texttt{repository} and \texttt{mode} are known before the run (set~A). Agent behaviour (\texttt{exit\_status}, steps, tokens, cache, cost, \texttt{web\_searches}) is known when the agent finishes but before harness tests (set~B = A + behaviour). Harness fields (\texttt{resolution\_status}, \texttt{f2p\_*}, \ldots) are leakage and never used. We exclude \texttt{elapsed\_seconds} from features (pause-dominated wall clock).
+
+\textbf{Protocol.} With \texttt{GroupShuffleSplit} we hold out 20\,\% of instances (60 instances, 202 runs) before any comparison. Development has 815 runs / 240 instances. Validation uses \texttt{StratifiedGroupKFold} on \texttt{instance\_id} so the same issue cannot train and test a fold. Metrics focus on balanced accuracy and ROC-AUC: a majority ``always resolved'' dummy has high F1 but chance-level AUC.
+
+\textbf{Results.} Set~A models sit at chance (ROC-AUC $\approx$0.49--0.52). Set~B lifts Logistic Regression to CV ROC-AUC~0.672 (RF~0.656). Self-checks: adding \texttt{resolution\_status} yields AUC~1.0 (pure leakage); random splits inflate AUC by $\sim$0.015 vs grouped; shuffling the target keeps AUC near 0.50 (max~0.556 over 20 shuffles). Tuned LogReg ($C=0.01$) on the held-out instances: ROC-AUC~0.633, balanced accuracy~0.572 (Figure~\ref{fig:p2}). Errors are mostly false positives---unsafe if used to auto-accept patches.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{p2_final_evaluation.png}
+\caption{Held-out evaluation of the tuned Logistic Regression (set~B).}
+\label{fig:p2}
+\end{figure}
 
 % ---------------------------------------------------------------
 \section{Feature selection}
+Part~3 uses set~B on the development instances only. Highly correlated numerics ($|r|\ge0.90$) are dropped (\texttt{input\_tokens}, \texttt{cache\_creation\_tokens}; Figure~\ref{fig:corr}). We rank features with filter (\texttt{f\_classif}, mutual information), embedded (RF, L1), wrapper (RFE) and permutation importance, then vote how often each original column enters a method's top-8. SHAP on a held-out instance split confirms behaviour and repository drive $P(\texttt{resolved})$ (top aggregated drivers include \texttt{output\_tokens}, \texttt{repository}, \texttt{cost\_per\_step}; Figures~\ref{fig:shap}).
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.48\linewidth}
+\includegraphics[width=\linewidth]{p3_numeric_correlation.png}
+\caption{Numeric correlation (set~B).}
+\label{fig:corr}
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}
+\includegraphics[width=\linewidth]{p3_performance_vs_k.png}
+\caption{Performance vs $k$ (\texttt{SelectKBest} inside grouped CV).}
+\label{fig:kcurve}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.48\linewidth]{p3_shap_bar.png}\hfill
+\includegraphics[width=0.48\linewidth]{p3_shap_summary.png}
+\caption{SHAP bar and summary plots (model-aware check).}
+\label{fig:shap}
+\end{figure}
+
+The $k$-curve (Figure~\ref{fig:kcurve}) selects features \emph{inside} each grouped fold. A reduced set of columns that appear in $\ge$3 methods' top-8 (8 features) matches full set~B after correlation drop (12 features): ROC-AUC $0.673\pm0.018$ vs $0.664\pm0.027$. We prefer the reduced set for the report: similar skill, fewer collinear features, clearer interpretation.
 
 % ---------------------------------------------------------------
 \section{Clustering}
+We cluster log-scaled \texttt{NUM\_AGENT} behaviour on \texttt{ev} (no \texttt{resolved}/\texttt{mode} in the distance). K-Means for $k=2\ldots8$: we choose the maximum silhouette among partitions whose smallest cluster is $\ge$5\,\% of rows, which yields $k=2$ (raw best silhouette at $k=3$ created a tiny cluster). PCA shows overlapping clouds along effort/efficiency axes (78\,\% variance in two components; Figures~\ref{fig:elbow}--\ref{fig:pca}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{p4_kmeans_elbow_silhouette.png}
+\caption{Elbow and silhouette for K-Means.}
+\label{fig:elbow}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\linewidth]{p4_pca_kmeans.png}
+\caption{PCA projection coloured by K-Means ($k=2$).}
+\label{fig:pca}
+\end{figure}
+
+Profiles (labels only after clustering) suggest a \emph{light effort} vs \emph{high effort} split ($\approx$442 vs 575 runs). ARI with \texttt{mode} $\approx-0.001$ and with \texttt{resolved} $\approx0.041$: clusters are execution styles, not modes or success labels. Ward agglomerative at the same $k$ agrees moderately (ARI vs K-Means~0.62, silhouette~0.325; Figure~\ref{fig:agg}). Instance-level averages still separate easier vs harder behaviour profiles (mean resolved $\approx$0.72 vs 0.47).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\linewidth]{p4_kmeans_vs_agglomerative.png}
+\caption{K-Means vs Ward agglomerative in PCA space.}
+\label{fig:agg}
+\end{figure}
 
 % ---------------------------------------------------------------
 \section{Discussion}
-% What do all parts say together? What do they not allow us to conclude?
+EDA and classification agree: web mode is not a clear average lever once instances are paired, while repository difficulty and post-run effort dominate associations with \texttt{resolved}. Set~B's modest AUC means we mostly recognise runs that are already struggling, not forecast success from pre-run context. Feature selection and SHAP reinforce that a small behaviour+repo set carries essentially all of set~B's signal. Clustering adds that effort styles exist independently of experimental mode; they should not be mistaken for a surrogate label.
+
+What we cannot conclude: causal effects of web tools (observational, incomplete design); that the agent ``fails because it uses many steps'' (effort is likely a symptom); or that the classifier is safe for auto-merge (too many false positives).
 
 % ---------------------------------------------------------------
 \section{Conclusions and limitations}
+\textbf{Conclusions.} (1)~On paired run~1 instances, modes have similar resolution rates. (2)~Pre-run features alone do not predict \texttt{resolved}; behaviour features give a real but modest lift (held-out ROC-AUC~0.63). (3)~Behaviour clusters describe light vs high effort and barely align with mode or success.
+
+\textbf{Limitations.} Evaluations are incomplete and non-random across repos; issue statements are truncated to 100 characters; behaviour features are only known after the agent finishes; a single model/agent version and 300 Lite issues limit generality. Future work: better pre-run difficulty signals, cost-sensitive thresholds that penalise false positives, and a complete balanced design across modes.
 
 % ---------------------------------------------------------------
 \section*{Team work reflection (Bonus A)}
-% How we divided the work; one disagreement/review comment and how we solved it;
-% what failed in the fresh-clone test.
+We split ownership by part (data audit / EDA, classification, feature selection + clustering, report) with shared review on every PR before merge to \texttt{main}. One disagreement was whether \texttt{elapsed\_seconds} belongs in set~B: wall-clock outliers argued against it, so we excluded it from features and clustering distance while still analysing time in EDA. Fresh-clone risk we hit early: data CSVs are not in git---setup must document Blackboard placement under \texttt{data/}, and \texttt{uv sync} / conda both need the same pinned stack (\texttt{uv.lock} / \texttt{requirements.txt}).
+
+% ---------------------------------------------------------------
+\section*{Bonus B (MLflow)}
+Four development-set runs (feature sets A/B $\times$ Logistic Regression / Random Forest) were logged under experiment \texttt{swebench-classification}. Table~\ref{tab:mlflow} and Figure~\ref{fig:mlflow} reproduce the comparison exported to \texttt{runs.csv}; the local UI is \texttt{mlflow ui --backend-store-uri sqlite:///mlflow.db}.
+
+\begin{table}[h]
+\centering
+\caption{MLflow CV metrics (grouped CV on the development set).}
+\label{tab:mlflow}
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Run & Set & ROC-AUC & $\pm$std & F1 \\
+\midrule
+B-LogisticRegression & B & 0.672 & 0.034 & 0.708 \\
+B-RandomForest & B & 0.656 & 0.024 & 0.701 \\
+A-LogisticRegression & A & 0.514 & 0.042 & 0.659 \\
+A-RandomForest & A & 0.494 & 0.040 & 0.652 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.75\linewidth]{bonus_mlflow_compare.png}
+\caption{MLflow experiment comparison (CV ROC-AUC).}
+\label{fig:mlflow}
+\end{figure}
 
 % ---------------------------------------------------------------
 \appendix
 \section{AI-use statement}
-% Tools used, for which tasks, and one AI suggestion we rejected or corrected and why.
+We used Cursor / Composer to draft notebook cells, PR text and this LaTeX skeleton, and to explain MLflow / SHAP APIs. We also used it to propose clustering $k$ from raw silhouette alone. We \textbf{rejected} that suggestion after seeing a $k=3$ solution with a tiny cluster: we imposed a minimum cluster size of 5\,\% and chose $k=2$, which is more interpretable and stable under agglomerative comparison. All numerical claims were checked by re-running the notebook; Decision cells state our own justifications.
 
 \end{document}
