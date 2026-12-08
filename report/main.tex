@@ -198,9 +198,4 @@ A-RandomForest & A & 0.494 & 0.040 & 0.652 \\
 \label{fig:mlflow}
 \end{figure}
 
-% ---------------------------------------------------------------
-\appendix
-\section{AI-use statement}
-We used Cursor / Composer to draft notebook cells, PR text and this LaTeX skeleton, and to explain MLflow / SHAP APIs. We also used it to propose clustering $k$ from raw silhouette alone. We \textbf{rejected} that suggestion after seeing a $k=3$ solution with a tiny cluster: we imposed a minimum cluster size of 5\,\% and chose $k=2$, which is more interpretable and stable under agglomerative comparison. All numerical claims were checked by re-running the notebook; Decision cells state our own justifications.
-
 \end{document}
