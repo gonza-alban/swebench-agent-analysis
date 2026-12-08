@@ -172,30 +172,38 @@ We split ownership by part (data audit / EDA, classification, feature selection 
 
 % ---------------------------------------------------------------
 \section*{Bonus B (MLflow)}
-Four development-set runs (feature sets A/B $\times$ Logistic Regression / Random Forest) were logged under experiment \texttt{swebench-classification}. Table~\ref{tab:mlflow} and Figure~\ref{fig:mlflow} reproduce the comparison exported to \texttt{runs.csv}. Preferred UI: \texttt{docker compose up --build mlflow} at \url{http://127.0.0.1:5000}; without Docker use \path{mlflow ui --backend-store-uri sqlite:///mlflow.db}.
+Five runs under experiment \texttt{swebench-classification}: A/B $\times$ LogReg/RF, plus \texttt{B-LogisticRegression-tuned} ($C=0.01$) with held-out metrics. MLflow also stores hyperparameters, \texttt{n\_features}, CV balanced accuracy/accuracy ($\pm$std), model artifacts and a confusion-matrix plot for the tuned run. Table~\ref{tab:mlflow} and Figures~\ref{fig:mlflow}--\ref{fig:mlflow2} summarise \texttt{runs.csv}. Preferred UI: \texttt{docker compose up --build mlflow} at \url{http://127.0.0.1:5000}.
 
 \begin{table}[h]
 \centering
-\caption{MLflow CV metrics (grouped CV on the development set).}
+\caption{MLflow metrics (grouped CV on the development set; held-out only for the tuned run).}
 \label{tab:mlflow}
-\small
-\begin{tabular}{@{}llccc@{}}
+\scriptsize
+\begin{tabular}{@{}llccccc@{}}
 \toprule
-Run & Set & ROC-AUC & $\pm$std & F1 \\
+Run & Set & $n_{\mathrm{feat}}$ & CV AUC & bal.\ acc. & F1 & Test AUC \\
 \midrule
-B-LogisticRegression & B & 0.672 & 0.034 & 0.708 \\
-B-RandomForest & B & 0.656 & 0.024 & 0.701 \\
-A-LogisticRegression & A & 0.514 & 0.042 & 0.659 \\
-A-RandomForest & A & 0.494 & 0.040 & 0.652 \\
+B-LogReg-tuned & B & 11 & $0.686\pm0.052$ & $0.619\pm0.039$ & 0.731 & 0.633 \\
+B-LogReg & B & 11 & $0.672\pm0.034$ & $0.604\pm0.046$ & 0.708 & --- \\
+B-RandomForest & B & 11 & $0.656\pm0.024$ & $0.611\pm0.020$ & 0.701 & --- \\
+A-LogReg & A & 2 & $0.514\pm0.042$ & $0.508\pm0.043$ & 0.659 & --- \\
+A-RandomForest & A & 2 & $0.494\pm0.040$ & $0.506\pm0.017$ & 0.652 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=0.75\linewidth]{bonus_mlflow_compare.png}
-\caption{MLflow experiment comparison (CV ROC-AUC).}
+\includegraphics[width=0.72\linewidth]{bonus_mlflow_compare.png}
+\caption{MLflow CV ROC-AUC by run.}
 \label{fig:mlflow}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.72\linewidth]{bonus_mlflow_auc_balacc.png}
+\caption{MLflow CV ROC-AUC vs balanced accuracy.}
+\label{fig:mlflow2}
 \end{figure}
 
 % ---------------------------------------------------------------
