@@ -1,0 +1,5 @@
+tags.mlflow.runName,tags.feature_set,params.model,metrics.cv_auc_mean,metrics.cv_auc_std,metrics.cv_f1_mean
+B-LogisticRegression,B,LogisticRegression,0.672026698401744,0.034210998145108334,0.7076669910757534
+B-RandomForest,B,RandomForest,0.6556307298097119,0.023511012833320834,0.7013544652302508
+A-LogisticRegression,A,LogisticRegression,0.5140227730061949,0.041894766716697486,0.6587767521250001
+A-RandomForest,A,RandomForest,0.4943690725015146,0.0402521699690747,0.6522488391310717
