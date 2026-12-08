@@ -198,4 +198,10 @@ A-RandomForest & A & 0.494 & 0.040 & 0.652 \\
 \label{fig:mlflow}
 \end{figure}
 
+% ---------------------------------------------------------------
+\appendix
+\section{AI-use statement}
+We used Cursor / Composer mainly as a LaTeX skeleton for this report and to check or correct approximate wording and intermediate analysis choices. One suggestion we rejected was choosing clustering~$k$ from raw silhouette alone: a $k=3$ partition produced a tiny cluster, so we imposed a minimum cluster size of 5\,\% and kept $k=2$, which is more interpretable and stable under agglomerative comparison. Numerical claims were verified by re-running the notebook; Decision cells remain our own justifications.
+
 \end{document}
+
