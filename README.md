@@ -52,6 +52,8 @@ The analysis is organised in five parts:
 ├── scripts/
 │   ├── setup.sh                 # Unix: uv sync + Jupyter kernel
 │   └── setup.ps1                # Windows: uv sync + Jupyter kernel
+├── docker-compose.yml           # Bonus B: MLflow UI on :5000
+├── docker/mlflow/               # Dockerfile + entrypoint for the UI
 └── .gitignore
 ```
 
@@ -120,11 +122,18 @@ All random procedures use `RANDOM_STATE = 42`, so the results are deterministic.
 
 ### Optional: MLflow experiment tracking (Bonus B)
 
+After running the Bonus B notebook cells (they create local `mlflow.db` + `mlruns/`):
+
 ```bash
+# Option A — Docker Compose (recommended; same MLflow 3.18 as requirements.txt)
+docker compose up --build mlflow
+# → http://127.0.0.1:5000  (experiment: swebench-classification)
+
+# Option B — local install
 mlflow ui --backend-store-uri sqlite:///mlflow.db     # then open http://127.0.0.1:5000
 ```
 
-`mlflow.db` and `mlruns/` are local and ignored by git; only the exported `runs.csv` and a screenshot go into the report.
+`mlflow.db` and `mlruns/` stay local and gitignored; only the exported `runs.csv` and a screenshot go into the report.
 
 ## 5. How we work
 

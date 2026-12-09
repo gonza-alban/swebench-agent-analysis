@@ -1,0 +1,22 @@
+# Bonus B — MLflow tracking UI (read the notebook-generated local store)
+#
+# Prerequisites: run the Bonus B cells so mlflow.db and mlruns/ exist, then:
+#   docker compose up --build mlflow
+# Open http://127.0.0.1:5000 → experiment "swebench-classification" → Compare
+#
+# Stop with Ctrl+C or: docker compose down
+
+services:
+  mlflow:
+    build:
+      context: ./docker/mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      # Whole repo so artifact files under mlruns/ are reachable after path rewrite
+      - ./:/mlflow
+    environment:
+      MLFLOW_DB: /mlflow/mlflow.db
+    # Do not create an empty directory if mlflow.db is missing on the host
+    # (Docker would turn a missing file mount into a directory).
+    # The entrypoint checks for the file and prints a clear error instead.
